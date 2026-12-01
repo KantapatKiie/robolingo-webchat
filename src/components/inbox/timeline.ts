@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@/domain/chat";
+import { toMessageContent, type ChatMessage } from "@/domain/chat";
 import { dayKey } from "@/lib/client/format";
 import type { OutgoingMessage } from "./use-outbox";
 
@@ -16,7 +16,7 @@ function fromOutgoing(item: OutgoingMessage): ChatMessage {
     id: item.id,
     userId: item.userId,
     direction: "outbound",
-    content: { type: "text", text: item.text },
+    content: toMessageContent(item.content),
     createdAt: item.createdAt,
   };
 }

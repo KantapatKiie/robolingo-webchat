@@ -1,0 +1,61 @@
+.tabs {
+  width: 340px;
+}
+
+.tabEmoji {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tabSticker {
+  display: block;
+  width: 26px;
+  height: 26px;
+  background: center / contain no-repeat;
+}
+
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  max-height: 248px;
+  overflow-y: auto;
+}
+
+.emoji {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.emoji:hover,
+.sticker:hover {
+  background: #eef2f6;
+}
+
+.stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.sticker {
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sticker span {
+  display: block;
+  aspect-ratio: 1;
+  background: center / contain no-repeat;
+}

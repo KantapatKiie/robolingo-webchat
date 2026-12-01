@@ -22,7 +22,7 @@ export function useConversations(fallbackData: Conversation[]) {
   return useSWR<Conversation[]>(endpoints.conversations, api.get, {
     fallbackData,
     refreshInterval: LIST_INTERVAL_MS,
-    refreshWhenHidden: false,
+    refreshWhenHidden: true,
     revalidateOnMount: false,
   });
 }

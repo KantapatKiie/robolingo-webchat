@@ -35,8 +35,8 @@ describe("buildTimeline", () => {
 
   it("shows pending sends once and drops them when the server copy arrives", () => {
     const pending: OutgoingMessage[] = [
-      { id: "p1", userId: USER, text: "กำลังไป", createdAt: NOON + 1, status: "sending" },
-      { id: "p2", userId: USER, text: "พัง", createdAt: NOON + 2, status: "failed", error: "quota" },
+      { id: "p1", userId: USER, content: { type: "text", text: "กำลังไป" }, createdAt: NOON + 1, status: "sending" },
+      { id: "p2", userId: USER, content: { type: "text", text: "พัง" }, createdAt: NOON + 2, status: "failed", error: "quota" },
     ];
     const entries = buildTimeline([message("a", "inbound", NOON), message("p1", "outbound", NOON + 1)], pending);
     const rows = entries.filter((entry) => entry.kind === "message");

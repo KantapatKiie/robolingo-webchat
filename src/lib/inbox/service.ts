@@ -1,7 +1,9 @@
 import { HTTPFetchError, type LineBotClient, type webhook } from "@line/bot-sdk";
 import {
+  toMessageContent as fromOutgoing,
   toPublicContact,
   type ChatMessage,
+  type OutgoingContent,
   type Contact,
   type Conversation,
   type Thread,
@@ -107,7 +109,7 @@ export function createInbox({ store, line, now = Date.now }: InboxDeps) {
       }
     },
 
-    async sendText(userId: string, input: { id: string; text: string }): Promise<ChatMessage> {
+    async send(userId: string, input: { id: string; content: OutgoingContent }): Promise<ChatMessage> {
       const contact = await store.getContact(userId);
       if (!contact) throw new AppError(404, "contact_not_found", "ไม่พบผู้ใช้นี้ในกล่องข้อความ");
       if (!contact.following) {
@@ -118,7 +120,7 @@ export function createInbox({ store, line, now = Date.now }: InboxDeps) {
       if (duplicate) return duplicate;
 
       try {
-        await line.pushMessage({ to: userId, messages: [{ type: "text", text: input.text }] }, input.id);
+        await line.pushMessage({ to: userId, messages: [input.content] }, input.id);
       } catch (error) {
         if (!(error instanceof HTTPFetchError && error.status === 409)) throw fromLineError(error);
       }
@@ -127,7 +129,7 @@ export function createInbox({ store, line, now = Date.now }: InboxDeps) {
         id: input.id,
         userId,
         direction: "outbound",
-        content: { type: "text", text: input.text },
+        content: fromOutgoing(input.content),
         createdAt: now(),
       };
       await store.addMessage(message);

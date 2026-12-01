@@ -2,19 +2,22 @@
 
 import { SendOutlined } from "@ant-design/icons";
 import { Button, Input, Tooltip } from "antd";
+import type { TextAreaRef } from "antd/es/input/TextArea";
 import { useRef, type KeyboardEvent } from "react";
-import { TEXT_LIMIT, type PublicContact } from "@/domain/chat";
+import { TEXT_LIMIT, type OutgoingContent, type PublicContact } from "@/domain/chat";
+import { ExpressionPicker } from "./expression-picker";
 import styles from "./inbox.module.css";
 
 interface ComposerProps {
   contact: PublicContact;
   value: string;
   onChange: (value: string) => void;
-  onSend: (text: string) => void;
+  onSend: (content: OutgoingContent) => void;
 }
 
 export function Composer({ contact, value, onChange, onSend }: ComposerProps) {
   const composing = useRef(false);
+  const input = useRef<TextAreaRef>(null);
   const text = value.trim();
   const overLimit = text.length > TEXT_LIMIT;
 
@@ -28,8 +31,19 @@ export function Composer({ contact, value, onChange, onSend }: ComposerProps) {
 
   const submit = () => {
     if (!text || overLimit) return;
-    onSend(text);
+    onSend({ type: "text", text });
     onChange("");
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const field = input.current?.resizableTextArea?.textArea;
+    const start = field?.selectionStart ?? value.length;
+    const end = field?.selectionEnd ?? value.length;
+    onChange(`${value.slice(0, start)}${emoji}${value.slice(end)}`);
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(start + emoji.length, start + emoji.length);
+    });
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -46,7 +60,9 @@ export function Composer({ contact, value, onChange, onSend }: ComposerProps) {
         submit();
       }}
     >
+      <ExpressionPicker onEmoji={insertEmoji} onSticker={(sticker) => onSend({ type: "sticker", ...sticker })} />
       <Input.TextArea
+        ref={input}
         className={styles.composerInput}
         value={value}
         onChange={(event) => onChange(event.target.value)}

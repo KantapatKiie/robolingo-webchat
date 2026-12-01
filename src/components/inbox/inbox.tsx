@@ -10,6 +10,7 @@ import { ConversationList } from "./conversation-list";
 import { IdleView } from "./idle-view";
 import styles from "./inbox.module.css";
 import { ThreadView } from "./thread-view";
+import { useAlertPreference, useNewMessageAlerts } from "./use-alerts";
 import { useConversations, useMarkRead, useSessionGuard, useUnreadTitle } from "./use-inbox-data";
 import { useOutbox } from "./use-outbox";
 
@@ -33,6 +34,7 @@ export function Inbox({ oa, initialConversations, user }: InboxProps) {
   const selected = conversations.find((item) => item.contact.userId === selectedId) ?? null;
 
   useSessionGuard(error);
+  const alerts = useAlertPreference();
   useUnreadTitle(conversations, TITLE);
   useMarkRead(selected ? selected.contact.userId : null, selected?.unread ?? 0);
 
@@ -40,6 +42,8 @@ export function Inbox({ oa, initialConversations, user }: InboxProps) {
     window.history.pushState(null, "", userId ? `?c=${userId}` : window.location.pathname);
     setDrawerOpen(false);
   }, []);
+
+  useNewMessageAlerts(conversations, alerts.enabled, select);
 
   const toggleProfile = useCallback(() => {
     if (window.matchMedia(WIDE_QUERY).matches) setPanelOpen((open) => !open);
@@ -53,7 +57,7 @@ export function Inbox({ oa, initialConversations, user }: InboxProps) {
       data-panel={selected && panelOpen ? "open" : "closed"}
     >
       <aside className={styles.sidebar}>
-        <AccountBar oa={oa} user={user} online={!error} />
+        <AccountBar oa={oa} user={user} online={!error} alerts={alerts} />
         <ConversationList conversations={conversations} selectedId={selectedId} onSelect={select} />
       </aside>
 

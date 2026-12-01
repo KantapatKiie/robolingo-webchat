@@ -87,26 +87,39 @@ describe("inbox service", () => {
     await inbox.ingest([textEvent("1001", "hi")]);
     const id = "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31";
 
-    const message = await inbox.sendText(USER_ID, { id, text: "ได้เลยครับ" });
+    const message = await inbox.send(USER_ID, { id, content: { type: "text", text: "ได้เลยครับ" } });
 
     expect(line.pushMessage).toHaveBeenCalledWith({ to: USER_ID, messages: [{ type: "text", text: "ได้เลยครับ" }] }, id);
     expect(message).toMatchObject({ id, direction: "outbound", content: { type: "text", text: "ได้เลยครับ" } });
     expect((await inbox.thread(USER_ID)).total).toBe(2);
   });
 
+  it("pushes LINE stickers and stores them as sticker messages", async () => {
+    await inbox.ingest([textEvent("1001", "hi")]);
+    const id = "1b4e28ba-2fa1-4d2b-883f-0016d3cca427";
+
+    const message = await inbox.send(USER_ID, { id, content: { type: "sticker", packageId: "11537", stickerId: "52002734" } });
+
+    expect(line.pushMessage).toHaveBeenCalledWith(
+      { to: USER_ID, messages: [{ type: "sticker", packageId: "11537", stickerId: "52002734" }] },
+      id,
+    );
+    expect(message.content).toEqual({ type: "sticker", packageId: "11537", stickerId: "52002734", animated: false });
+  });
+
   it("treats a 409 from LINE as an already accepted retry", async () => {
     await inbox.ingest([textEvent("1001", "hi")]);
     line.pushMessage.mockRejectedValue(lineError(409));
 
-    const message = await inbox.sendText(USER_ID, { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", text: "again" });
+    const message = await inbox.send(USER_ID, { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", content: { type: "text", text: "again" } });
     expect(message.direction).toBe("outbound");
   });
 
   it("does not push twice for the same client id", async () => {
     await inbox.ingest([textEvent("1001", "hi")]);
-    const input = { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", text: "once" };
-    await inbox.sendText(USER_ID, input);
-    await inbox.sendText(USER_ID, input);
+    const input = { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", content: { type: "text" as const, text: "once" } };
+    await inbox.send(USER_ID, input);
+    await inbox.send(USER_ID, input);
     expect(line.pushMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -114,7 +127,7 @@ describe("inbox service", () => {
     await inbox.ingest([textEvent("1001", "hi")]);
     line.pushMessage.mockRejectedValue(lineError(429));
 
-    const attempt = inbox.sendText(USER_ID, { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", text: "x" });
+    const attempt = inbox.send(USER_ID, { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", content: { type: "text", text: "x" } });
     await expect(attempt).rejects.toBeInstanceOf(AppError);
     await expect(attempt).rejects.toMatchObject({ status: 429, code: "line_quota" });
   });
@@ -122,7 +135,7 @@ describe("inbox service", () => {
   it("refuses to send to users who blocked the account", async () => {
     await inbox.ingest([followEvent("f1"), unfollowEvent("u1")]);
     await expect(
-      inbox.sendText(USER_ID, { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", text: "x" }),
+      inbox.send(USER_ID, { id: "9f1c3d1e-8a55-4c1e-9f0a-2b7e5d6c4a31", content: { type: "text", text: "x" } }),
     ).rejects.toMatchObject({ code: "contact_unfollowed" });
     expect(line.pushMessage).not.toHaveBeenCalled();
   });

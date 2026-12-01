@@ -59,6 +59,14 @@ export interface OfficialAccount {
   addFriendUrl: string;
 }
 
+export type OutgoingContent =
+  | { type: "text"; text: string }
+  | { type: "sticker"; packageId: string; stickerId: string };
+
+export function toMessageContent(content: OutgoingContent): MessageContent {
+  return content.type === "text" ? content : { ...content, animated: false };
+}
+
 export const TEXT_LIMIT = 5000;
 
 export function toPublicContact(contact: Contact): PublicContact {

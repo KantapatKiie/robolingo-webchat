@@ -167,7 +167,7 @@ export function ThreadView({
           contact={contact}
           value={draft}
           onChange={onDraftChange}
-          onSend={(text) => outbox.send(userId, text)}
+          onSend={(content) => outbox.send(userId, content)}
         />
       )}
     </section>

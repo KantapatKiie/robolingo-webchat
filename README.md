@@ -11,6 +11,8 @@
 - รับข้อความจาก LINE ผ่าน webhook ทั้งข้อความ สติกเกอร์ รูป วิดีโอ เสียง ไฟล์ และตำแหน่ง
 - แสดงรายชื่อลูกค้าพร้อมชื่อ รูปโปรไฟล์ สถานะ ภาษา และ LINE user ID จาก Profile API
 - เลือกลูกค้าแล้วตอบกลับด้วย Push API ข้อความขึ้นทันทีแบบ optimistic ถ้าส่งไม่สำเร็จจะกดส่งซ้ำหรือลบได้
+- แทรกอีโมจิในข้อความ และส่งสติกเกอร์ LINE จากชุดที่ Messaging API อนุญาตให้ bot ส่ง
+- เปิดเสียงแจ้งเตือนและ browser notification เมื่อมีข้อความใหม่ กดที่ notification เพื่อเปิดแชทนั้นได้ทันที
 - นับข้อความที่ยังไม่อ่าน ค้นหาชื่อ กรองเฉพาะแชทที่ยังไม่อ่าน และแสดงจำนวนที่ยังไม่อ่านบน title ของแท็บ
 - ติดตามการเพิ่มเพื่อน บล็อก และการยกเลิกส่งข้อความ (unsend) ของลูกค้า
 - ใช้งานได้ทั้งจอใหญ่ (3 คอลัมน์) และมือถือ
@@ -69,11 +71,22 @@ pnpm dev
 4. LINE Developers Console → Messaging API → ตั้ง Webhook URL เป็น `https://<domain>/api/line/webhook` กด Verify และเปิด Use webhook
 5. LINE Official Account Manager → การตั้งค่าการตอบกลับ → ปิดข้อความตอบกลับอัตโนมัติ
 
+## ข้อจำกัดและสิ่งที่จะทำต่อ
+
+| เรื่อง | สถานะตอนนี้ | เหตุผลและแนวทาง |
+| --- | --- | --- |
+| Realtime | SWR polling ทุก 2–3 วินาที | Vercel Functions ไม่รองรับ WebSocket ค้างนาน polling จึงเรียบง่ายและทนทานที่สุดสำหรับขนาดงานนี้ ถ้าต้องการ latency ต่ำกว่านี้จะเปลี่ยนเป็น Pusher หรือ Ably โดย webhook publish event หลังบันทึกข้อความ |
+| ส่งรูป วิดีโอ เสียง | ยังไม่รองรับ | LINE ต้องการ URL สาธารณะแบบ HTTPS ของไฟล์ แนวทางคืออัปโหลดเข้า Vercel Blob แล้วส่ง URL ไปกับ Push API ส่วนไฟล์ทั่วไปอย่าง PDF นั้น Messaging API ไม่อนุญาตให้ bot ส่งเลย |
+| ประวัติแชท | โหลด 200 ข้อความล่าสุดต่อห้อง | โครงสร้าง sorted set รองรับการแบ่งหน้าด้วย `ZRANGE` อยู่แล้ว เหลือเพิ่ม cursor และ infinite scroll |
+| สิทธิ์ผู้ใช้ | ทุกบัญชีเห็นทุกแชท | ถ้ามีหลายทีมจะเพิ่ม role และการมอบหมายแชทให้ผู้ดูแลแต่ละคน |
+| โควตา LINE | แพ็กฟรี 300 ข้อความต่อเดือน | ถ้าโควตาหมด UI จะแจ้ง error ที่ชัดเจน และใช้ Reply API แทน Push ได้เมื่อ reply token ยังไม่หมดอายุ |
+
 ## การทดสอบ
 
 | ชุด | คำสั่ง | ครอบคลุม |
 | --- | --- | --- |
-| Unit และ route | `pnpm test` | webhook signature, กัน event ซ้ำ, unsend, retry key, quota error, session token, scrypt, สมัครและเข้าสู่ระบบ, การจัดกลุ่ม bubble และ contract ของ store |
+| CI | GitHub Actions | รัน lint, typecheck, unit test และ build ทุก push และ pull request |
+| Unit และ route | `pnpm test` | webhook signature, กัน event ซ้ำ, unsend, retry key, quota error, ส่งสติกเกอร์, validation, session token, scrypt, สมัครและเข้าสู่ระบบ, การจัดกลุ่ม bubble และ contract ของ store |
 | Store contract กับ Redis จริง | `KV_REST_API_URL=… KV_REST_API_TOKEN=… pnpm test` | ชุดเดียวกับ memory store รันบน Upstash โดยใช้ namespace สุ่มและลบทิ้งหลังจบ |
 | Smoke | `BASE_URL=https://… WEBCHAT_PASSWORD=… LINE_CHANNEL_SECRET=… pnpm test:smoke` | health, webhook signature, redirect ไปหน้า login, cookie แบบ HttpOnly, หน้า inbox และ API |
 | Load | `BASE_URL=https://… WEBCHAT_PASSWORD=… LINE_CHANNEL_SECRET=… pnpm test:load` | autocannon ยิง `/api/conversations`, `/api/health` และ webhook ที่เซ็นแล้ว เกณฑ์ผ่านคือ p99 ไม่เกิน 1500ms และ error ไม่เกิน 1% ปรับได้ด้วย `LOAD_CONNECTIONS`, `LOAD_DURATION`, `LOAD_MAX_P99_MS` |

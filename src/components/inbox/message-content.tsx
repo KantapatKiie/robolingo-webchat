@@ -3,18 +3,13 @@
 import { EnvironmentOutlined, FileOutlined } from "@ant-design/icons";
 import { Image } from "antd";
 import type { ChatMessage, MediaSource, MessageContent as Content } from "@/domain/chat";
+import { stickerImageUrl } from "@/domain/stickers";
 import { endpoints } from "@/lib/client/api";
 import { describeContent, formatDuration, formatFileSize } from "@/lib/client/format";
 import styles from "./inbox.module.css";
 
 function mediaUrl(messageId: string, source: MediaSource) {
   return source.provider === "external" ? source.url : endpoints.content(messageId);
-}
-
-function stickerUrl(stickerId: string, animated: boolean) {
-  return animated
-    ? `https://stickershop.line-scdn.net/stickershop/v1/sticker/${stickerId}/iPhone/sticker_animation@2x.png`
-    : `https://stickershop.line-scdn.net/stickershop/v1/sticker/${stickerId}/android/sticker.png`;
 }
 
 export function isBareContent(content: Content) {
@@ -31,12 +26,12 @@ export function MessageContent({ message }: { message: ChatMessage }) {
       return (
         <Image
           className={styles.sticker}
-          src={stickerUrl(content.stickerId, content.animated)}
+          src={stickerImageUrl(content.stickerId, content.animated)}
           alt={content.keywords?.join(", ") || "สติกเกอร์"}
           width={120}
           height={120}
           preview={false}
-          fallback={stickerUrl(content.stickerId, false)}
+          fallback={stickerImageUrl(content.stickerId, false)}
         />
       );
     case "image":

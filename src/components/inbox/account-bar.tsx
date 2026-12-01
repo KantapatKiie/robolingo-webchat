@@ -1,7 +1,7 @@
 "use client";
 
-import { LogoutOutlined, QrcodeOutlined } from "@ant-design/icons";
-import { Avatar, Button, Popover, QRCode, Tooltip } from "antd";
+import { BellFilled, BellOutlined, LogoutOutlined, QrcodeOutlined, UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Dropdown, Popover, QRCode, Tooltip } from "antd";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import type { OfficialAccount } from "@/domain/chat";
@@ -26,9 +26,10 @@ interface AccountBarProps {
   oa: OfficialAccount | null;
   user: string | null;
   online: boolean;
+  alerts: { enabled: boolean; setEnabled: (next: boolean) => Promise<void> };
 }
 
-export function AccountBar({ oa, user, online }: AccountBarProps) {
+export function AccountBar({ oa, user, online, alerts }: AccountBarProps) {
   const router = useRouter();
 
   const signOut = async () => {
@@ -48,15 +49,40 @@ export function AccountBar({ oa, user, online }: AccountBarProps) {
           {oa && ` ${oa.basicId}`}
         </span>
       </div>
+      <Tooltip title={alerts.enabled ? "ปิดเสียงแจ้งเตือนข้อความใหม่" : "เปิดเสียงแจ้งเตือนข้อความใหม่"}>
+        <Button
+          type="text"
+          icon={alerts.enabled ? <BellFilled /> : <BellOutlined />}
+          aria-pressed={alerts.enabled}
+          aria-label="แจ้งเตือนข้อความใหม่"
+          className={alerts.enabled ? styles.bellOn : undefined}
+          onClick={() => void alerts.setEnabled(!alerts.enabled)}
+        />
+      </Tooltip>
       {oa && (
         <Popover content={<AddFriendCard oa={oa} />} trigger="click" placement="bottomRight">
-          <Button type="text" icon={<QrcodeOutlined />} aria-label="QR เพิ่มเพื่อน" />
+          <Tooltip title="QR เพิ่มเพื่อน">
+            <Button type="text" icon={<QrcodeOutlined />} aria-label="QR เพิ่มเพื่อน" />
+          </Tooltip>
         </Popover>
       )}
       {user && (
-        <Tooltip title={`ออกจากระบบ (${user})`}>
-          <Button type="text" icon={<LogoutOutlined />} onClick={signOut} aria-label="ออกจากระบบ" />
-        </Tooltip>
+        <Dropdown
+          trigger={["click"]}
+          placement="bottomRight"
+          menu={{
+            items: [
+              { key: "who", type: "group", label: `เข้าสู่ระบบเป็น ${user}` },
+              { type: "divider" },
+              { key: "signout", icon: <LogoutOutlined />, label: "ออกจากระบบ", danger: true },
+            ],
+            onClick: ({ key }) => {
+              if (key === "signout") void signOut();
+            },
+          }}
+        >
+          <Button type="text" icon={<UserOutlined />} aria-label={`บัญชี ${user}`} />
+        </Dropdown>
       )}
     </header>
   );

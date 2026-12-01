@@ -2,13 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { useSWRConfig } from "swr";
-import type { ChatMessage, Conversation, Thread } from "@/domain/chat";
+import type { ChatMessage, Conversation, OutgoingContent, Thread } from "@/domain/chat";
 import { api, ApiError, endpoints } from "@/lib/client/api";
 
 export interface OutgoingMessage {
   id: string;
   userId: string;
-  text: string;
+  content: OutgoingContent;
   createdAt: number;
   status: "sending" | "failed";
   error?: string;
@@ -38,7 +38,7 @@ export function useOutbox() {
     async (draft: OutgoingMessage) => {
       setQueue((items) => items.map((item) => (item.id === draft.id ? { ...item, status: "sending" } : item)));
       try {
-        const message = await api.send(draft.userId, { id: draft.id, text: draft.text });
+        const message = await api.send(draft.userId, { id: draft.id, content: draft.content });
         await Promise.all([
           mutate<Thread>(endpoints.thread(draft.userId), (thread) => appendMessage(thread, message), {
             revalidate: false,
@@ -59,11 +59,11 @@ export function useOutbox() {
   );
 
   const send = useCallback(
-    (userId: string, text: string) => {
+    (userId: string, content: OutgoingContent) => {
       const draft: OutgoingMessage = {
         id: crypto.randomUUID(),
         userId,
-        text,
+        content,
         createdAt: Date.now(),
         status: "sending",
       };

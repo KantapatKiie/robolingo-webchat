@@ -1,4 +1,4 @@
-import type { ChatMessage, Conversation, Thread } from "@/domain/chat";
+import type { ChatMessage, Conversation, OutgoingContent, Thread } from "@/domain/chat";
 
 export class ApiError extends Error {
   constructor(
@@ -38,7 +38,7 @@ export const api = {
   get: <T>(url: string) => request<T>(url),
   conversations: () => request<Conversation[]>(endpoints.conversations),
   thread: (userId: string) => request<Thread>(endpoints.thread(userId)),
-  send: (userId: string, input: { id: string; text: string }) =>
+  send: (userId: string, input: { id: string; content: OutgoingContent }) =>
     request<ChatMessage>(endpoints.thread(userId), { method: "POST", body: JSON.stringify(input) }),
   markRead: (userId: string) => request<void>(endpoints.read(userId), { method: "POST" }),
   login: (credentials: { username: string; password: string }) =>

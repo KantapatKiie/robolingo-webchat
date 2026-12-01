@@ -15,7 +15,7 @@ export async function POST(request: Request, context: RouteContext<"/api/convers
   try {
     const userId = parseOrThrow(lineUserId, (await context.params).userId);
     const input = parseOrThrow(sendMessageInput, await request.json().catch(() => null));
-    return Response.json(await inbox().sendText(userId, input), { status: 201 });
+    return Response.json(await inbox().send(userId, input), { status: 201 });
   } catch (error) {
     return errorResponse(error);
   }
