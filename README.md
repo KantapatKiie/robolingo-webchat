@@ -2,9 +2,18 @@
 
 เว็บแชทสำหรับตอบลูกค้าที่ทักเข้ามาทาง LINE Official Account เห็นว่าใครเป็นคนส่ง เลือกแชทแล้วตอบกลับจากหน้าเว็บได้ทันที
 
-- LINE OA สำหรับทดสอบ: [@035oyllk](https://line.me/R/ti/p/@035oyllk)
-- เว็บแชท: ดูลิงก์ใน About ของ repository (เข้าด้วยปุ่ม "เข้าสู่ระบบด้วยบัญชีทดสอบ" ที่หน้า login)
-- Repository: <https://github.com/KantapatKiie/robolingo-webchat>
+| | |
+| --- | --- |
+| LINE OA สำหรับทดสอบ | [@035oyllk](https://line.me/R/ti/p/@035oyllk) |
+| เว็บแชท | <https://robolingo-webchat-one.vercel.app> |
+| บัญชีทดสอบ | ชื่อผู้ใช้ `admin` รหัสผ่าน `P@ssw0rd123` หรือกดปุ่ม "เข้าสู่ระบบด้วยบัญชีทดสอบ" ที่หน้า login |
+| Repository | <https://github.com/KantapatKiie/robolingo-webchat> |
+
+### ลองใช้งานใน 3 ขั้นตอน
+
+1. เพิ่มเพื่อน LINE OA ด้วยลิงก์ด้านบน หรือสแกน QR ในหน้าเว็บแชท
+2. ส่งข้อความจากแอป LINE แชทจะขึ้นในเว็บภายในไม่กี่วินาที พร้อมชื่อและรูปโปรไฟล์
+3. เลือกแชทแล้วตอบกลับเป็นข้อความ อีโมจิ หรือสติกเกอร์ ข้อความจะไปถึงแอป LINE ทันที
 
 ## สิ่งที่ทำได้
 
