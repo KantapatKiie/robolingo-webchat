@@ -9,6 +9,8 @@ export class MemoryInboxStore implements InboxStore {
   private readonly unread = new Map<string, number>();
   private readonly activity = new Map<string, number>();
 
+  async ping() {}
+
   async claimEvent(eventId: string) {
     if (this.events.has(eventId)) return false;
     this.events.add(eventId);

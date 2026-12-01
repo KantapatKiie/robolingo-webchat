@@ -8,6 +8,7 @@ export interface ConversationRecord {
 }
 
 export interface InboxStore {
+  ping(): Promise<void>;
   claimEvent(eventId: string): Promise<boolean>;
   releaseEvent(eventId: string): Promise<void>;
   getContact(userId: string): Promise<Contact | null>;

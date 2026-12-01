@@ -8,21 +8,31 @@ export interface AuthConfig {
   password: string;
   secret: string;
   demo: boolean;
+  signup: boolean;
 }
 
 export function authConfig(): AuthConfig | null {
   const password = process.env.WEBCHAT_PASSWORD?.trim();
   if (!password) return null;
-  const username = process.env.WEBCHAT_USERNAME?.trim() || "admin";
-  const secret = process.env.WEBCHAT_SESSION_SECRET?.trim() || `${process.env.LINE_CHANNEL_SECRET ?? ""}:${password}`;
-  return { username, password, secret, demo: process.env.WEBCHAT_DEMO_LOGIN === "true" };
+  return {
+    username: process.env.WEBCHAT_USERNAME?.trim() || "admin",
+    password,
+    secret: process.env.WEBCHAT_SESSION_SECRET?.trim() || `${process.env.LINE_CHANNEL_SECRET ?? ""}:${password}`,
+    demo: process.env.WEBCHAT_DEMO_LOGIN === "true",
+    signup: process.env.WEBCHAT_ALLOW_SIGNUP === "true",
+  };
 }
 
-function toBase64Url(bytes: ArrayBuffer) {
+function toBase64Url(bytes: ArrayBuffer | Uint8Array) {
   return btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string) {
+  const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
 }
 
 async function sign(secret: string, payload: string) {
@@ -42,18 +52,21 @@ export function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
-export async function createSessionToken(config: AuthConfig, now = Date.now()) {
+export async function createSessionToken(config: AuthConfig, username: string, now = Date.now()) {
   const expiresAt = now + SESSION_MAX_AGE_SECONDS * 1000;
-  const payload = `${config.username}.${expiresAt}`;
+  const payload = `${toBase64Url(encoder.encode(username))}.${expiresAt}`;
   return `${payload}.${await sign(config.secret, payload)}`;
 }
 
-export async function verifySessionToken(config: AuthConfig, token: string | undefined, now = Date.now()) {
-  if (!token) return false;
-  const separator = token.lastIndexOf(".");
-  if (separator <= 0) return false;
-  const payload = token.slice(0, separator);
-  const [username, expiresAt] = payload.split(".");
-  if (username !== config.username || !(Number(expiresAt) > now)) return false;
-  return safeEqual(token.slice(separator + 1), await sign(config.secret, payload));
+export async function readSessionToken(config: AuthConfig, token: string | undefined, now = Date.now()) {
+  if (!token) return null;
+  const [user, expiresAt, signature, ...rest] = token.split(".");
+  if (!user || !expiresAt || !signature || rest.length > 0 || !(Number(expiresAt) > now)) return null;
+  const payload = `${user}.${expiresAt}`;
+  if (!safeEqual(signature, await sign(config.secret, payload))) return null;
+  try {
+    return fromBase64Url(user);
+  } catch {
+    return null;
+  }
 }

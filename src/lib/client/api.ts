@@ -43,5 +43,7 @@ export const api = {
   markRead: (userId: string) => request<void>(endpoints.read(userId), { method: "POST" }),
   login: (credentials: { username: string; password: string }) =>
     request<void>("/api/auth/login", { method: "POST", body: JSON.stringify(credentials) }),
+  register: (credentials: { username: string; password: string }) =>
+    request<void>("/api/auth/register", { method: "POST", body: JSON.stringify(credentials) }),
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
 };

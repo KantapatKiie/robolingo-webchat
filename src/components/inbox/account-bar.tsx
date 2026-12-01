@@ -22,7 +22,13 @@ export function AddFriendCard({ oa }: { oa: OfficialAccount }) {
   );
 }
 
-export function AccountBar({ oa, canSignOut }: { oa: OfficialAccount | null; canSignOut: boolean }) {
+interface AccountBarProps {
+  oa: OfficialAccount | null;
+  user: string | null;
+  online: boolean;
+}
+
+export function AccountBar({ oa, user, online }: AccountBarProps) {
   const router = useRouter();
 
   const signOut = async () => {
@@ -37,15 +43,18 @@ export function AccountBar({ oa, canSignOut }: { oa: OfficialAccount | null; can
       </Avatar>
       <div className={styles.accountName}>
         <strong>{oa?.displayName ?? "LINE Official Account"}</strong>
-        {oa && <span>{oa.basicId}</span>}
+        <span className={styles.connection} data-online={online || undefined}>
+          {online ? "เชื่อมต่อแล้ว" : "กำลังเชื่อมต่อใหม่"}
+          {oa && ` ${oa.basicId}`}
+        </span>
       </div>
       {oa && (
         <Popover content={<AddFriendCard oa={oa} />} trigger="click" placement="bottomRight">
           <Button type="text" icon={<QrcodeOutlined />} aria-label="QR เพิ่มเพื่อน" />
         </Popover>
       )}
-      {canSignOut && (
-        <Tooltip title="ออกจากระบบ">
+      {user && (
+        <Tooltip title={`ออกจากระบบ (${user})`}>
           <Button type="text" icon={<LogoutOutlined />} onClick={signOut} aria-label="ออกจากระบบ" />
         </Tooltip>
       )}

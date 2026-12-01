@@ -56,6 +56,7 @@ pnpm dev
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | ใช่บน Vercel | Vercel → Storage → Upstash for Redis (ใส่ให้อัตโนมัติเมื่อ connect) |
 | `WEBCHAT_USERNAME`, `WEBCHAT_PASSWORD` | ไม่ | บัญชีสำหรับเข้าหน้าเว็บ ถ้าไม่ตั้งรหัสผ่านจะไม่มีหน้า login |
 | `WEBCHAT_DEMO_LOGIN` | ไม่ | `true` เพื่อแสดงบัญชีทดสอบและปุ่มเข้าสู่ระบบด่วนที่หน้า login |
+| `WEBCHAT_ALLOW_SIGNUP` | ไม่ | `true` เพื่อเปิดหน้าสมัครใช้งาน บัญชีเก็บใน Redis และ hash รหัสผ่านด้วย scrypt |
 | `WEBCHAT_SESSION_SECRET` | ไม่ | คีย์สำหรับเซ็น session ถ้าไม่ตั้งจะสร้างจาก channel secret และรหัสผ่าน |
 
 ถ้าต้องการให้ LINE ส่ง webhook มาที่เครื่องตัวเอง ใช้ tunnel เช่น `cloudflared tunnel --url http://localhost:3000` แล้วตั้ง Webhook URL เป็น `https://<tunnel>/api/line/webhook`
@@ -68,12 +69,35 @@ pnpm dev
 4. LINE Developers Console → Messaging API → ตั้ง Webhook URL เป็น `https://<domain>/api/line/webhook` กด Verify และเปิด Use webhook
 5. LINE Official Account Manager → การตั้งค่าการตอบกลับ → ปิดข้อความตอบกลับอัตโนมัติ
 
+## การทดสอบ
+
+| ชุด | คำสั่ง | ครอบคลุม |
+| --- | --- | --- |
+| Unit และ route | `pnpm test` | webhook signature, กัน event ซ้ำ, unsend, retry key, quota error, session token, scrypt, สมัครและเข้าสู่ระบบ, การจัดกลุ่ม bubble และ contract ของ store |
+| Store contract กับ Redis จริง | `KV_REST_API_URL=… KV_REST_API_TOKEN=… pnpm test` | ชุดเดียวกับ memory store รันบน Upstash โดยใช้ namespace สุ่มและลบทิ้งหลังจบ |
+| Smoke | `BASE_URL=https://… WEBCHAT_PASSWORD=… LINE_CHANNEL_SECRET=… pnpm test:smoke` | health, webhook signature, redirect ไปหน้า login, cookie แบบ HttpOnly, หน้า inbox และ API |
+| Load | `BASE_URL=https://… WEBCHAT_PASSWORD=… LINE_CHANNEL_SECRET=… pnpm test:load` | autocannon ยิง `/api/conversations`, `/api/health` และ webhook ที่เซ็นแล้ว เกณฑ์ผ่านคือ p99 ไม่เกิน 1500ms และ error ไม่เกิน 1% ปรับได้ด้วย `LOAD_CONNECTIONS`, `LOAD_DURATION`, `LOAD_MAX_P99_MS` |
+
+ผล load test บน production build ในเครื่อง (10 connections, 10 วินาทีต่อชุด, Redis จริง)
+
+| Endpoint | req/s | p50 | p99 | error |
+| --- | --- | --- | --- | --- |
+| `GET /api/conversations` | 38 | 253ms | 368ms | 0 |
+| `GET /api/health` | 38 | 253ms | 346ms | 0 |
+| `POST /api/line/webhook` | 4,977 | 1ms | 5ms | 0 |
+
+latency ของสอง endpoint แรกมาจากระยะทางไป Upstash เกือบทั้งหมด จึงไม่ได้ pin region ของ Vercel function ไว้ที่สิงคโปร์ และปล่อยให้อยู่ใกล้ฐานข้อมูลแทน
+
+`GET /api/health` ใช้ตรวจสถานะระบบได้โดยไม่ต้องเข้าสู่ระบบ
+
 ## คำสั่งที่ใช้บ่อย
 
 | คำสั่ง | ใช้ทำอะไร |
 | --- | --- |
 | `pnpm dev` | dev server |
 | `pnpm test` | unit และ route tests (Vitest) |
+| `pnpm test:smoke` | smoke test กับ URL ที่ระบุใน `BASE_URL` |
+| `pnpm test:load` | load test กับ URL ที่ระบุใน `BASE_URL` |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript |
 | `pnpm build` | production build |

@@ -4,9 +4,10 @@ import { Drawer } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import type { Conversation, OfficialAccount } from "@/domain/chat";
-import { AccountBar, AddFriendCard } from "./account-bar";
+import { AccountBar } from "./account-bar";
 import { ContactPanel } from "./contact-panel";
 import { ConversationList } from "./conversation-list";
+import { IdleView } from "./idle-view";
 import styles from "./inbox.module.css";
 import { ThreadView } from "./thread-view";
 import { useConversations, useMarkRead, useSessionGuard, useUnreadTitle } from "./use-inbox-data";
@@ -18,10 +19,10 @@ const WIDE_QUERY = "(min-width: 1200px)";
 interface InboxProps {
   oa: OfficialAccount | null;
   initialConversations: Conversation[];
-  canSignOut: boolean;
+  user: string | null;
 }
 
-export function Inbox({ oa, initialConversations, canSignOut }: InboxProps) {
+export function Inbox({ oa, initialConversations, user }: InboxProps) {
   const selectedId = useSearchParams().get("c");
   const { data: conversations = initialConversations, error } = useConversations(initialConversations);
   const outbox = useOutbox();
@@ -52,7 +53,7 @@ export function Inbox({ oa, initialConversations, canSignOut }: InboxProps) {
       data-panel={selected && panelOpen ? "open" : "closed"}
     >
       <aside className={styles.sidebar}>
-        <AccountBar oa={oa} canSignOut={canSignOut} />
+        <AccountBar oa={oa} user={user} online={!error} />
         <ConversationList conversations={conversations} selectedId={selectedId} onSelect={select} />
       </aside>
 
@@ -69,23 +70,7 @@ export function Inbox({ oa, initialConversations, canSignOut }: InboxProps) {
             onToggleProfile={toggleProfile}
           />
         ) : (
-          <div className={styles.idle}>
-            {conversations.length === 0 && oa ? (
-              <>
-                <h1>รอข้อความแรกจากลูกค้า</h1>
-                <p>เมื่อมีคนทักบัญชี LINE นี้ แชทจะขึ้นในรายการด้านซ้ายภายในไม่กี่วินาที</p>
-                <AddFriendCard oa={oa} />
-              </>
-            ) : (
-              <>
-                <h1>เลือกแชทที่ต้องการตอบ</h1>
-                <p>
-                  มีแชทจากลูกค้า {conversations.length.toLocaleString("th-TH")} คน
-                  {conversations.some((item) => item.unread > 0) ? " บางแชทยังไม่ได้อ่าน" : " อ่านครบทุกแชทแล้ว"}
-                </p>
-              </>
-            )}
-          </div>
+          <IdleView oa={oa} conversations={conversations} />
         )}
       </main>
 

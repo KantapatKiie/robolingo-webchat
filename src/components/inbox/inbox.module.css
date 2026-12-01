@@ -74,9 +74,25 @@
   white-space: nowrap;
 }
 
-.accountName span {
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--ink-muted);
   font-size: 12px;
+}
+
+.connection::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c98a1b;
+  content: "";
+}
+
+.connection[data-online]::before {
+  background: #22a564;
+  box-shadow: 0 0 0 3px rgba(34, 165, 100, 0.18);
 }
 
 .addFriend {
@@ -121,7 +137,23 @@
 }
 
 .listEmpty {
-  margin-top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 16px;
+  padding: 16px;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.listEmpty strong {
+  font-weight: 500;
+}
+
+.listEmpty span {
+  color: var(--ink-muted);
+  font-size: 13px;
 }
 
 .item {
@@ -217,31 +249,108 @@
 
 .idle {
   display: flex;
-  max-width: 420px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin: auto;
-  padding: 24px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.35) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--chat-canvas);
 }
 
-.idle h1 {
-  margin: 0;
-  font-size: 20px;
+.idlePanel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 32px;
+  width: min(100%, 680px);
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px -24px rgba(24, 44, 72, 0.45);
+}
+
+.idleQr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--sunken);
+}
+
+.idleQr span {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.idleBody h1 {
+  margin: 4px 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  padding-left: 36px;
+  color: var(--ink-muted);
+  line-height: 1.6;
+  counter-increment: step;
+}
+
+.steps li::before {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  content: counter(step);
+}
+
+.steps strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.idleLink {
+  color: var(--brand);
+  font-weight: 500;
+}
+
+.idleNote {
+  padding: 20px 28px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px -24px rgba(24, 44, 72, 0.45);
+}
+
+.idleNote h1 {
+  margin: 0 0 4px;
+  font-size: 18px;
   font-weight: 600;
 }
 
-.idle p {
-  margin: 0 0 12px;
+.idleNote p {
+  margin: 0;
   color: var(--ink-muted);
-  line-height: 1.6;
-}
-
-.idle .addFriend {
-  padding: 16px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: var(--surface);
 }
 
 .thread {
@@ -652,6 +761,11 @@
 
   .profile {
     display: none;
+  }
+
+  .idlePanel {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 }
 

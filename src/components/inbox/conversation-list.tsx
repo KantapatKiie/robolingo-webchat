@@ -1,7 +1,7 @@
 "use client";
 
 import { SearchOutlined } from "@ant-design/icons";
-import { Avatar, Empty, Input, Segmented } from "antd";
+import { Avatar, Input, Segmented } from "antd";
 import { memo, useDeferredValue, useMemo, useState } from "react";
 import type { Conversation } from "@/domain/chat";
 import { formatListTime, previewOf } from "@/lib/client/format";
@@ -111,17 +111,24 @@ export function ConversationList({ conversations, selectedId, onSelect }: Conver
           ))}
         </ul>
       ) : (
-        <Empty
-          className={styles.listEmpty}
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={
-            conversations.length === 0
-              ? "ยังไม่มีใครทักมา"
-              : filter === "unread" && !deferredQuery
-                ? "อ่านครบทุกแชทแล้ว"
-                : `ไม่พบลูกค้าชื่อ "${query.trim()}"`
-          }
-        />
+        <div className={styles.listEmpty}>
+          {conversations.length === 0 ? (
+            <>
+              <strong>ยังไม่มีใครทักมา</strong>
+              <span>แชทใหม่จะขึ้นที่นี่อัตโนมัติ ไม่ต้องรีเฟรชหน้า</span>
+            </>
+          ) : filter === "unread" && !deferredQuery ? (
+            <>
+              <strong>อ่านครบทุกแชทแล้ว</strong>
+              <span>แชทที่มีข้อความใหม่จะขึ้นในแท็บนี้</span>
+            </>
+          ) : (
+            <>
+              <strong>ไม่พบลูกค้าชื่อ &ldquo;{query.trim()}&rdquo;</strong>
+              <span>ลองค้นด้วยชื่อที่แสดงใน LINE</span>
+            </>
+          )}
+        </div>
       )}
     </div>
   );

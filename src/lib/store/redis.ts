@@ -28,6 +28,10 @@ export class RedisInboxStore implements InboxStore {
     this.key = keyspace(namespace);
   }
 
+  async ping() {
+    await this.redis.ping();
+  }
+
   async claimEvent(eventId: string) {
     const result = await this.redis.set(this.key.event(eventId), "1", { nx: true, ex: EVENT_TTL_SECONDS });
     return result === "OK";

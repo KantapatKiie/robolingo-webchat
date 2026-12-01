@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:smoke": "node tests/smoke.mts",
+    "test:load": "node tests/load.mts"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
@@ -24,9 +26,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/autocannon": "^7.12.7",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "autocannon": "^9.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "typescript": "^5",
