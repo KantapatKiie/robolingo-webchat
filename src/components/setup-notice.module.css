@@ -1,0 +1,50 @@
+.page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+}
+
+.panel {
+  width: min(100%, 560px);
+  padding: 32px;
+  border: 1px solid #dfe4ea;
+  border-radius: 10px;
+  background: #fff;
+  line-height: 1.6;
+}
+
+.panel h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.panel p {
+  margin: 0 0 12px;
+  color: #5b6776;
+}
+
+.vars {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vars code,
+.url code {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #f6f7f9;
+  color: #1f2933;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.hint {
+  font-size: 13px;
+}
