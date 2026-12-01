@@ -3,7 +3,7 @@
 เว็บแชทสำหรับตอบลูกค้าที่ทักเข้ามาทาง LINE Official Account เห็นว่าใครเป็นคนส่ง เลือกแชทแล้วตอบกลับจากหน้าเว็บได้ทันที
 
 - LINE OA สำหรับทดสอบ: [@035oyllk](https://line.me/R/ti/p/@035oyllk)
-- เว็บแชท: <https://robolingo-webchat.vercel.app>
+- เว็บแชท: ดูลิงก์ใน About ของ repository (เข้าด้วยปุ่ม "เข้าสู่ระบบด้วยบัญชีทดสอบ" ที่หน้า login)
 - Repository: <https://github.com/KantapatKiie/robolingo-webchat>
 
 ## สิ่งที่ทำได้
@@ -29,6 +29,7 @@ Browser (SWR polling) ──▶ /api/conversations ────────┘
 | Framework | Next.js 16 (App Router, Cache Components, Turbopack), React 19, TypeScript strict |
 | UI | Ant Design 6 พร้อม theme ของโปรเจกต์ และ CSS Modules สำหรับหน้าแชท |
 | LINE | `@line/bot-sdk` ตรวจ `x-line-signature` ทุก request ก่อนประมวลผล |
+| Auth | หน้า login พร้อม session cookie ที่เซ็นด้วย HMAC ตรวจที่ `proxy.ts` |
 | Storage | Upstash Redis บน Vercel ส่วนตอน dev ใช้ in-memory store อัตโนมัติถ้าไม่มี Redis |
 | Realtime | SWR polling ทุก 2–3 วินาที และหยุดเมื่อแท็บไม่ได้เปิดอยู่ |
 
@@ -38,7 +39,7 @@ Browser (SWR polling) ──▶ /api/conversations ────────┘
 - **โครงสร้างข้อมูลใน Redis**: แต่ละข้อความเก็บแยก key และเรียงลำดับด้วย sorted set ต่อห้อง จึงแก้ไขข้อความเดียวได้ (เช่นตอนลูกค้ายกเลิกส่ง) ปิด `automaticDeserialization` ไว้เพราะ message ID ของ LINE ยาวเกิน `Number.MAX_SAFE_INTEGER`
 - **Media**: รูป วิดีโอ และไฟล์ที่อยู่บน LINE ต้องใช้ access token ในการดึง จึงผ่าน `/api/line/content/:id` ฝั่ง server เพื่อไม่ให้ token หลุดไปที่ browser
 - **Read receipt**: เมื่อเปิดอ่านแชท ระบบเรียก `markMessagesAsReadByToken` ให้ฝั่งลูกค้าเห็นว่าอ่านแล้ว (มีผลเมื่อบัญชีตั้งค่า mark-as-read แบบ manual)
-- **ป้องกันหน้าเว็บ**: ถ้าตั้ง `WEBCHAT_PASSWORD` หน้าเว็บและ API จะต้องใส่ Basic Auth ยกเว้น webhook ที่ตรวจด้วย signature อยู่แล้ว
+- **ป้องกันหน้าเว็บ**: ถ้าตั้ง `WEBCHAT_PASSWORD` หน้าเว็บและ API ต้องเข้าสู่ระบบก่อน session เป็น cookie แบบ httpOnly ที่เซ็นด้วย HMAC-SHA256 และตรวจใน `proxy.ts` ยกเว้น webhook ที่ตรวจด้วย signature ของ LINE อยู่แล้ว ถ้าตั้ง `WEBCHAT_DEMO_LOGIN=true` หน้า login จะแสดงบัญชีทดสอบพร้อมปุ่มเข้าสู่ระบบให้ผู้ทดสอบ
 
 ## เริ่มใช้งานในเครื่อง
 
@@ -53,14 +54,16 @@ pnpm dev
 | `LINE_CHANNEL_SECRET` | ใช่ | LINE Developers Console → Basic settings |
 | `LINE_CHANNEL_ACCESS_TOKEN` | ใช่ | LINE Developers Console → Messaging API → Channel access token (long-lived) |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | ใช่บน Vercel | Vercel → Storage → Upstash for Redis (ใส่ให้อัตโนมัติเมื่อ connect) |
-| `WEBCHAT_USERNAME`, `WEBCHAT_PASSWORD` | ไม่ | ใส่เมื่อต้องการล็อกหน้าเว็บด้วย Basic Auth |
+| `WEBCHAT_USERNAME`, `WEBCHAT_PASSWORD` | ไม่ | บัญชีสำหรับเข้าหน้าเว็บ ถ้าไม่ตั้งรหัสผ่านจะไม่มีหน้า login |
+| `WEBCHAT_DEMO_LOGIN` | ไม่ | `true` เพื่อแสดงบัญชีทดสอบและปุ่มเข้าสู่ระบบด่วนที่หน้า login |
+| `WEBCHAT_SESSION_SECRET` | ไม่ | คีย์สำหรับเซ็น session ถ้าไม่ตั้งจะสร้างจาก channel secret และรหัสผ่าน |
 
 ถ้าต้องการให้ LINE ส่ง webhook มาที่เครื่องตัวเอง ใช้ tunnel เช่น `cloudflared tunnel --url http://localhost:3000` แล้วตั้ง Webhook URL เป็น `https://<tunnel>/api/line/webhook`
 
 ## Deploy บน Vercel
 
 1. Import repository นี้ใน Vercel
-2. ใส่ `LINE_CHANNEL_SECRET` และ `LINE_CHANNEL_ACCESS_TOKEN` ใน Environment Variables
+2. ใส่ `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` และตัวแปร `WEBCHAT_*` ใน Environment Variables
 3. Storage → Create → Upstash for Redis → Connect กับโปรเจกต์ แล้ว redeploy
 4. LINE Developers Console → Messaging API → ตั้ง Webhook URL เป็น `https://<domain>/api/line/webhook` กด Verify และเปิด Use webhook
 5. LINE Official Account Manager → การตั้งค่าการตอบกลับ → ปิดข้อความตอบกลับอัตโนมัติ

@@ -1,12 +1,22 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import type { Conversation, Thread } from "@/domain/chat";
-import { api, endpoints } from "@/lib/client/api";
+import { api, ApiError, endpoints } from "@/lib/client/api";
 
 const LIST_INTERVAL_MS = 3000;
 const THREAD_INTERVAL_MS = 2000;
+
+export function useSessionGuard(error: unknown) {
+  const router = useRouter();
+  useEffect(() => {
+    if (error instanceof ApiError && error.code === "unauthenticated") {
+      router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    }
+  }, [error, router]);
+}
 
 export function useConversations(fallbackData: Conversation[]) {
   return useSWR<Conversation[]>(endpoints.conversations, api.get, {

@@ -9,7 +9,7 @@ import { ContactPanel } from "./contact-panel";
 import { ConversationList } from "./conversation-list";
 import styles from "./inbox.module.css";
 import { ThreadView } from "./thread-view";
-import { useConversations, useMarkRead, useUnreadTitle } from "./use-inbox-data";
+import { useConversations, useMarkRead, useSessionGuard, useUnreadTitle } from "./use-inbox-data";
 import { useOutbox } from "./use-outbox";
 
 const TITLE = "Robolingo Webchat";
@@ -18,11 +18,12 @@ const WIDE_QUERY = "(min-width: 1200px)";
 interface InboxProps {
   oa: OfficialAccount | null;
   initialConversations: Conversation[];
+  canSignOut: boolean;
 }
 
-export function Inbox({ oa, initialConversations }: InboxProps) {
+export function Inbox({ oa, initialConversations, canSignOut }: InboxProps) {
   const selectedId = useSearchParams().get("c");
-  const { data: conversations = initialConversations } = useConversations(initialConversations);
+  const { data: conversations = initialConversations, error } = useConversations(initialConversations);
   const outbox = useOutbox();
   const [panelOpen, setPanelOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -30,6 +31,7 @@ export function Inbox({ oa, initialConversations }: InboxProps) {
 
   const selected = conversations.find((item) => item.contact.userId === selectedId) ?? null;
 
+  useSessionGuard(error);
   useUnreadTitle(conversations, TITLE);
   useMarkRead(selected ? selected.contact.userId : null, selected?.unread ?? 0);
 
@@ -50,7 +52,7 @@ export function Inbox({ oa, initialConversations }: InboxProps) {
       data-panel={selected && panelOpen ? "open" : "closed"}
     >
       <aside className={styles.sidebar}>
-        <AccountBar oa={oa} />
+        <AccountBar oa={oa} canSignOut={canSignOut} />
         <ConversationList conversations={conversations} selectedId={selectedId} onSelect={select} />
       </aside>
 

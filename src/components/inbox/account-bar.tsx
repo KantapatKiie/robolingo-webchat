@@ -1,7 +1,9 @@
 "use client";
 
-import { QrcodeOutlined } from "@ant-design/icons";
-import { Avatar, Button, Popover, QRCode } from "antd";
+import { LogoutOutlined, QrcodeOutlined } from "@ant-design/icons";
+import { Avatar, Button, Popover, QRCode, Tooltip } from "antd";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/client/api";
 import type { OfficialAccount } from "@/domain/chat";
 import styles from "./inbox.module.css";
 
@@ -20,7 +22,14 @@ export function AddFriendCard({ oa }: { oa: OfficialAccount }) {
   );
 }
 
-export function AccountBar({ oa }: { oa: OfficialAccount | null }) {
+export function AccountBar({ oa, canSignOut }: { oa: OfficialAccount | null; canSignOut: boolean }) {
+  const router = useRouter();
+
+  const signOut = async () => {
+    await api.logout().catch(() => undefined);
+    router.replace("/login");
+  };
+
   return (
     <header className={styles.account}>
       <Avatar size={36} src={oa?.pictureUrl} shape="square" className={styles.accountAvatar}>
@@ -34,6 +43,11 @@ export function AccountBar({ oa }: { oa: OfficialAccount | null }) {
         <Popover content={<AddFriendCard oa={oa} />} trigger="click" placement="bottomRight">
           <Button type="text" icon={<QrcodeOutlined />} aria-label="QR เพิ่มเพื่อน" />
         </Popover>
+      )}
+      {canSignOut && (
+        <Tooltip title="ออกจากระบบ">
+          <Button type="text" icon={<LogoutOutlined />} onClick={signOut} aria-label="ออกจากระบบ" />
+        </Tooltip>
       )}
     </header>
   );

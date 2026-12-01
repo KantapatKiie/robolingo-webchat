@@ -4,6 +4,7 @@ import { Inbox } from "@/components/inbox/inbox";
 import { InboxSkeleton } from "@/components/inbox/inbox-skeleton";
 import { Providers } from "@/components/providers";
 import { SetupNotice } from "@/components/setup-notice";
+import { authConfig } from "@/lib/auth/session";
 import { missingConfig } from "@/lib/env";
 import { inbox } from "@/lib/inbox";
 import { officialAccount } from "@/lib/line/account";
@@ -28,7 +29,7 @@ async function InboxScreen() {
   ]);
   return (
     <Providers>
-      <Inbox oa={oa} initialConversations={conversations} />
+      <Inbox oa={oa} initialConversations={conversations} canSignOut={authConfig() !== null} />
     </Providers>
   );
 }

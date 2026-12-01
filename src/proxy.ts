@@ -1,25 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { authConfig, SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
 
-function safeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let index = 0; index < a.length; index += 1) diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
-  return diff === 0;
-}
+const PUBLIC_PATHS = new Set(["/login", "/api/auth/login"]);
 
-export function proxy(request: NextRequest) {
-  const password = process.env.WEBCHAT_PASSWORD?.trim();
-  if (!password) return NextResponse.next();
+export async function proxy(request: NextRequest) {
+  const config = authConfig();
+  if (!config) return NextResponse.next();
 
-  const username = process.env.WEBCHAT_USERNAME?.trim() || "admin";
-  const expected = `Basic ${btoa(`${username}:${password}`)}`;
-  const provided = request.headers.get("authorization") ?? "";
-  if (safeEqual(provided, expected)) return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
+  const signedIn = await verifySessionToken(config, request.cookies.get(SESSION_COOKIE)?.value);
 
-  return new NextResponse("Authentication required", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Robolingo Webchat", charset="UTF-8"' },
-  });
+  if (PUBLIC_PATHS.has(pathname)) {
+    return signedIn && pathname === "/login" ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+  }
+  if (signedIn) return NextResponse.next();
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: { code: "unauthenticated", message: "กรุณาเข้าสู่ระบบอีกครั้ง" } }, { status: 401 });
+  }
+
+  const login = new URL("/login", request.url);
+  if (pathname !== "/" || search) login.searchParams.set("next", `${pathname}${search}`);
+  return NextResponse.redirect(login);
 }
 
 export const config = {
