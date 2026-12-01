@@ -6,9 +6,11 @@ const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/register", "/api/auth/
 
 export async function proxy(request: NextRequest) {
   const config = authConfig();
-  if (!config) return NextResponse.next();
-
   const { pathname, search } = request.nextUrl;
+  if (!config) {
+    return GUEST_PAGES.has(pathname) ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+  }
+
   if (PUBLIC_API.has(pathname)) return NextResponse.next();
 
   const user = await readSessionToken(config, request.cookies.get(SESSION_COOKIE)?.value);
